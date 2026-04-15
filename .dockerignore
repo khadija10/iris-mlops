@@ -1,0 +1,28 @@
+# Environnements virtuels
+.venv/
+venv/
+env/
+
+# Cache Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Fichiers générés localement (regénérés dans le build)
+model.pkl
+metrics.json
+
+# Git
+.git/
+.gitignore
+
+# GitHub Actions
+.github/
+
+# IDE
+.vscode/
+.idea/
+
+# Docs
+*.md
+README.md

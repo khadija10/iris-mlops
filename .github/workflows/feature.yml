@@ -1,0 +1,51 @@
+name: CI - Feature Branch
+
+# ── Déclencheur : uniquement sur les branches feature/* ───────────────────────
+on:
+  push:
+    branches:
+      - 'feature/**'
+
+jobs:
+  train:
+    name: Installer les dépendances et entraîner le modèle
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Récupérer le code du dépôt
+      - name: Checkout du code
+        uses: actions/checkout@v4
+
+      # 2. Configurer Python
+      - name: Configurer Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # 3. Mettre en cache les dépendances pip
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      # 4. Installer les dépendances
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      # 5. Entraîner le modèle
+      - name: Entraîner le modèle
+        run: python train.py
+
+      # 6. Afficher les métriques obtenues
+      - name: Afficher les métriques
+        run: cat metrics.json
+
+      # 7. Sauvegarder model.pkl comme artefact du workflow
+      - name: Sauvegarder model.pkl
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-pkl
+          path: model.pkl

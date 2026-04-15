@@ -1,0 +1,75 @@
+name: CI - Develop Branch
+
+# ── Déclencheur : uniquement sur la branche develop ───────────────────────────
+on:
+  push:
+    branches:
+      - develop
+
+# ── Permission nécessaire pour pousser vers GHCR ─────────────────────────────
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  train-and-publish:
+    name: Entraîner, builder et publier l'image Docker
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Récupérer le code du dépôt
+      - name: Checkout du code
+        uses: actions/checkout@v4
+
+      # 2. Configurer Python
+      - name: Configurer Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # 3. Mettre en cache les dépendances pip
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      # 4. Installer les dépendances
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      # 5. Entraîner le modèle
+      - name: Entraîner le modèle
+        run: python train.py
+
+      # 6. Afficher les métriques obtenues
+      - name: Afficher les métriques
+        run: cat metrics.json
+
+      # 7. Se connecter à GitHub Container Registry
+      #    GITHUB_TOKEN est automatique, aucun secret à configurer !
+      - name: Connexion à GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # 8. Configurer Docker Buildx
+      - name: Configurer Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # 9. Builder et publier l'image sur GHCR
+      #    Tags : latest + SHA du commit pour la traçabilité
+      - name: Builder et publier l'image Docker
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/iris-mlops:latest
+            ghcr.io/${{ github.repository_owner }}/iris-mlops:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
